@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 
 const schema = z.object({
   model_name: z.string().trim().min(1, 'Isi nama model'),
+  work_order_no: z.string().trim().min(1, 'Isi nomor WO'),
   current_model_name: z.string().optional(),
   planned_production_quantity: z.string().optional(),
   planned_start_at: z.string().optional(),
@@ -35,17 +36,11 @@ export default function NewChangeover() {
     setErr(null)
     if (!navigator.onLine) return setErr('Membuat changeover membutuhkan koneksi internet.')
     try {
-      const findModelId = (name: string) => {
-        const model = models.find((item) => item.model_name.trim().toLowerCase() === name.trim().toLowerCase())
-        return model?.id ?? null
-      }
-
-      const modelId = findModelId(v.model_name)
-      const currentId = v.current_model_name?.trim() ? findModelId(v.current_model_name) : null
-      if (!modelId) throw new Error('Nama model tidak ditemukan dalam master data.')
-
+      // Nama model diketik manual; kalau belum ada otomatis dibuat.
+      const modelId = await api.getOrCreateModel(v.model_name)
+      const currentId = v.current_model_name?.trim() ? await api.getOrCreateModel(v.current_model_name) : null
       const co = await api.createChangeover({
-        production_line_id: lineId, model_id: modelId, current_model_id: currentId,
+        production_line_id: lineId, model_id: modelId, current_model_id: currentId, work_order_no: v.work_order_no,
         planned_production_quantity: v.planned_production_quantity ? Number(v.planned_production_quantity) : null,
         planned_start_at: v.planned_start_at ? new Date(v.planned_start_at).toISOString() : null,
         preparation_deadline: v.preparation_deadline ? new Date(v.preparation_deadline).toISOString() : null,
@@ -63,11 +58,14 @@ export default function NewChangeover() {
       <datalist id="model-list">{models.map((m) => <option key={m.id} value={m.model_name} />)}</datalist>
       <Card>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Field label="Nama model yang akan jalan (pilih atau ketik nama yang sudah ada)" error={errors.model_name?.message}>
-            <input className={inputCls} list="model-list" autoComplete="off" placeholder="Pilih atau ketik nama model" {...register('model_name')} />
+          <Field label="Nama model yang akan jalan (ketik manual)" error={errors.model_name?.message}>
+            <input className={inputCls} list="model-list" autoComplete="off" placeholder="Ketik nama model" {...register('model_name')} />
+          </Field>
+          <Field label="Nomor WO" error={errors.work_order_no?.message}>
+            <input className={inputCls} autoComplete="off" placeholder="Contoh: WO-2026-001" {...register('work_order_no')} />
           </Field>
           <Field label="Nama model saat ini (opsional)">
-            <input className={inputCls} list="model-list" autoComplete="off" placeholder="Pilih atau ketik nama model" {...register('current_model_name')} />
+            <input className={inputCls} list="model-list" autoComplete="off" placeholder="Ketik nama model" {...register('current_model_name')} />
           </Field>
           <Field label="Rencana qty produksi (opsional)"><input className={inputCls} type="number" min={0} step="any" {...register('planned_production_quantity')} /></Field>
           <Field label="Rencana mulai produksi (opsional)"><input className={inputCls} type="datetime-local" {...register('planned_start_at')} /></Field>

@@ -11,7 +11,7 @@ export interface UserRole { role_name: string; group_id: string | null }
 
 export interface Changeover {
   id: string; production_line_id: string; model_id: string; current_model_id: string | null
-  planned_production_quantity: number | null; planned_start_at: string | null; preparation_deadline: string | null
+  work_order_no: string | null; planned_production_quantity: number | null; planned_start_at: string | null; preparation_deadline: string | null
   status: ChangeoverStatus; created_at: string; updated_at: string
 }
 export interface Evidence { id: string; material_check_id: string; storage_path: string; uploaded_at: string }

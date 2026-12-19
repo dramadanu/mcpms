@@ -44,8 +44,10 @@ export const api = {
     return { changeover, materials, submissions }
   },
 
-  createChangeover: (p: { production_line_id: string; model_id: string; current_model_id: string | null; planned_production_quantity: number | null; planned_start_at: string | null; preparation_deadline: string | null }) =>
+  createChangeover: (p: { production_line_id: string; model_id: string; current_model_id: string | null; work_order_no: string; planned_production_quantity: number | null; planned_start_at: string | null; preparation_deadline: string | null }) =>
     q<Changeover>(supabase.from('changeovers').insert(p).select().single()),
+
+  updateWorkOrder: (id: string, wo: string) => q<unknown>(supabase.from('changeovers').update({ work_order_no: wo }).eq('id', id)),
 
   saveMaterial(p: { id?: string; changeover_id: string; material_name: string; planning_quantity: number; unit: string; responsibility_group_id: string; photo_required: boolean }) {
     const { id, ...rest } = p
@@ -54,6 +56,9 @@ export const api = {
       : q<unknown>(supabase.from('changeover_materials').insert(rest))
   },
   deleteMaterial: (id: string) => q<unknown>(supabase.from('changeover_materials').delete().eq('id', id)),
+
+  getOrCreateModel: (name: string) => q<string>(supabase.rpc('get_or_create_model', { p_name: name })),
+  getOrCreateGroup: (name: string) => q<string>(supabase.rpc('get_or_create_group', { p_name: name })),
 
   async signedUrl(path: string) {
     const { data, error } = await supabase.storage.from('mcpms-evidence').createSignedUrl(path, 3600)

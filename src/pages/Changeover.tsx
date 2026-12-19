@@ -1,12 +1,42 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Pencil, Plus } from 'lucide-react'
 import { api } from '../services/api'
 import { useCached } from '../hooks/useCached'
 import { useChangeoverView } from '../hooks/useChangeoverView'
 import { useAuth } from '../context/AuthContext'
-import { BackLink, Button, Card, Loading, Notice, ProgressBar, StatusBadge } from '../components/ui'
+import { BackLink, Button, Card, Loading, Notice, ProgressBar, StatusBadge, inputCls } from '../components/ui'
 import { summarize } from '../lib/summary'
 import { fmt, fmtDate } from '../lib/status'
+
+function WorkOrder({ id, value, canEdit, onSaved }: { id: string; value: string | null; canEdit: boolean; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [v, setV] = useState(value ?? '')
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function save() {
+    if (!v.trim()) return setErr('Nomor WO wajib diisi')
+    if (!navigator.onLine) return setErr('Butuh koneksi internet')
+    setBusy(true); setErr(null)
+    try { await api.updateWorkOrder(id, v.trim()); setEditing(false); onSaved() }
+    catch (e) { setErr((e as Error).message) }
+    finally { setBusy(false) }
+  }
+  if (!editing) {
+    return (
+      <p className="text-sm text-slate-600">No. WO: <b>{value || '-'}</b>
+        {canEdit && <button className="ml-2 text-blue-700 underline" onClick={() => { setV(value ?? ''); setErr(null); setEditing(true) }}>Ubah</button>}
+      </p>
+    )
+  }
+  return (
+    <div className="mt-1 space-y-2">
+      <input className={inputCls} value={v} onChange={(e) => setV(e.target.value)} placeholder="Nomor WO" />
+      {err && <Notice tone="error">{err}</Notice>}
+      <div className="flex gap-2"><Button disabled={busy} onClick={save}>Simpan</Button><Button variant="secondary" onClick={() => setEditing(false)}>Batal</Button></div>
+    </div>
+  )
+}
 
 export default function Changeover() {
   const { id = '' } = useParams()
@@ -39,7 +69,7 @@ export default function Changeover() {
       {v.stale && <Notice tone="warn">Menampilkan data tersimpan. Data akan diperbarui saat online.</Notice>}
       <Card>
         <div className="flex items-start justify-between gap-2">
-          <div><p className="text-xs text-slate-500">Line {line?.line_name}</p><h1 className="text-xl font-bold">{model?.model_name ?? 'Model'}</h1><p className="text-sm text-slate-600">Deadline: {fmtDate(co.preparation_deadline)}</p></div>
+          <div><p className="text-xs text-slate-500">Line {line?.line_name}</p><h1 className="text-xl font-bold">{model?.model_name ?? 'Model'}</h1><WorkOrder id={id} value={co.work_order_no} canEdit={canManage} onSaved={v.reload} /><p className="text-sm text-slate-600">Deadline: {fmtDate(co.preparation_deadline)}</p></div>
           <StatusBadge status={co.status} />
         </div>
         <div className="mt-3"><ProgressBar value={total.checked} total={total.total} /><p className="mt-1 text-sm text-slate-600">{total.checked} dari {total.total} material CHECKED</p></div>

@@ -22,7 +22,7 @@ function ActiveSummary({ co, models }: { co: Changeover; models: Masters['models
           <div><p className="text-xs font-semibold uppercase text-blue-700">Changeover aktif</p><p className="text-lg font-bold">Model berikutnya: {model?.model_name ?? '-'}</p></div>
           <StatusBadge status={co.status} />
         </div>
-        <p className="mb-2 text-sm text-slate-600">Deadline persiapan: {fmtDate(co.preparation_deadline)}</p>
+        <p className="mb-2 text-sm text-slate-600">No. WO: <b>{co.work_order_no ?? '-'}</b> · Deadline: {fmtDate(co.preparation_deadline)}</p>
         <ProgressBar value={c.checked} total={c.total} />
         <div className="mt-3 grid grid-cols-4 gap-2 text-center text-sm">
           <div><b className="block text-lg">{c.total}</b>Material</div>
@@ -76,7 +76,7 @@ export default function Dashboard() {
           {list.map((c) => (
             <Link key={c.id} to={`/c/${c.id}`} className="block">
               <Card className="flex items-center justify-between gap-2">
-                <div><p className="font-semibold">{models.find((m) => m.id === c.model_id)?.model_name ?? 'Model'}</p><p className="text-xs text-slate-500">Dibuat {fmtDate(c.created_at)}</p></div>
+                <div><p className="font-semibold">{models.find((m) => m.id === c.model_id)?.model_name ?? 'Model'}</p><p className="text-xs text-slate-500">WO {c.work_order_no ?? '-'} · Dibuat {fmtDate(c.created_at)}</p></div>
                 <StatusBadge status={c.status} />
               </Card>
             </Link>
